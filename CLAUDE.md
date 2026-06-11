@@ -14,6 +14,11 @@ Kotlin · Jetpack Compose · Material 3 · MVVM + UDF · Coroutines/Flow · Hilt
 - Wi-Fi scan results need ACCESS_FINE_LOCATION + location ON; scans throttle on API 28+.
 - TLS inspection is done via our own probes to pinned hosts — fully supported without root.
 
+## Nearby hostile-tool detection (passive, in-bounds)
+- Identifies nearby attack gadgets from the **public broadcasts they emit** — Wi-Fi Pineapples via KARMA-style multi-SSID pool behavior in scan results (`RogueApDetector`), and Flipper Zero / similar via their BLE advertisement signatures (`BleThreatDetector` + `ToolSignatures`).
+- Strictly passive: listen only. Never connect/pair/transmit (no BLUETOOTH_CONNECT), never capture bystander traffic, never persist device MACs. `BLUETOOTH_SCAN` uses `neverForLocation`.
+- BLE signature matching is conservative (renamed/quiet devices won't match) to keep false positives near zero. Findings are phrased "possible/consistent with", and feed the same risk score / alerts pipeline.
+
 ## Workflow
 - Use `/goal` for the full build brief.
 - Delegate to the subagents in `.claude/agents/`: android-architect, network-security-engineer, ui-designer, qa-tester, security-reviewer.

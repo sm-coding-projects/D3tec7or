@@ -24,6 +24,10 @@ enum class FindingType {
     // Trusted-profile deviation
     BASELINE_DEVIATION,
 
+    // Nearby hostile-tool detection (passive observation of public broadcasts)
+    ROGUE_AP_POOL,     // Wi-Fi Pineapple / KARMA-style multi-SSID access point
+    NEARBY_HACK_TOOL,  // Flipper Zero or similar gadget seen via BLE advertisement
+
     // Optional root module (read-only ARP table inspection)
     ARP_ANOMALY
 }

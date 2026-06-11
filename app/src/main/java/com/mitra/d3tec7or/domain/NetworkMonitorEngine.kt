@@ -7,6 +7,7 @@ import com.mitra.d3tec7or.di.ApplicationScope
 import com.mitra.d3tec7or.domain.detect.BaselineDetector
 import com.mitra.d3tec7or.domain.detect.EvilTwinDetector
 import com.mitra.d3tec7or.domain.detect.RiskScorer
+import com.mitra.d3tec7or.domain.detect.RogueApDetector
 import com.mitra.d3tec7or.domain.detect.ScanContext
 import com.mitra.d3tec7or.domain.model.Finding
 import com.mitra.d3tec7or.domain.model.FindingType
@@ -38,6 +39,7 @@ class NetworkMonitorEngine @Inject constructor(
     private val wifiRepository: WifiStatusRepository,
     private val evilTwinDetector: EvilTwinDetector,
     private val baselineDetector: BaselineDetector,
+    private val rogueApDetector: RogueApDetector,
     private val riskScorer: RiskScorer,
     private val findingsBus: FindingsBus,
     trustedRepository: TrustedNetworksRepository,
@@ -48,7 +50,7 @@ class NetworkMonitorEngine @Inject constructor(
 
     /** Shared so every screen/service observes one underlying pipeline. */
     val states: Flow<MonitorState> = combine(
-        wifiRepository.snapshots(),
+        wifiRepository.sharedSnapshots,
         findingsBus.findingsBySource,
         trustedRepository.profiles,
         tlsRepository.lastReport
@@ -99,6 +101,8 @@ class NetworkMonitorEngine @Inject constructor(
                     currentCertPrints = currentCertPrints
                 )
             )
+            // Wi-Fi Pineapple / KARMA-style rogue APs from the scan results.
+            rogueApDetector.detect(snapshot.visibleAps).forEach { add(it.toFinding()) }
             openNetworkFinding(snapshot)?.let(::add)
             addAll(externalFindings)
         }

@@ -22,6 +22,7 @@ import com.mitra.d3tec7or.data.tls.TlsProbeRepository
 import com.mitra.d3tec7or.domain.detect.ArpAnalyzer
 import com.mitra.d3tec7or.domain.FindingsBus
 import com.mitra.d3tec7or.domain.MonitorState
+import com.mitra.d3tec7or.domain.NearbyMonitor
 import com.mitra.d3tec7or.domain.NetworkMonitorEngine
 import com.mitra.d3tec7or.domain.detect.GatewaySessionTracker
 import com.mitra.d3tec7or.domain.model.Severity
@@ -43,6 +44,7 @@ import kotlinx.coroutines.launch
 class MonitorService : LifecycleService() {
 
     @Inject lateinit var engine: NetworkMonitorEngine
+    @Inject lateinit var nearbyMonitor: NearbyMonitor
     @Inject lateinit var gatewayTracker: GatewaySessionTracker
     @Inject lateinit var findingsBus: FindingsBus
     @Inject lateinit var tlsRepository: TlsProbeRepository
@@ -84,6 +86,11 @@ class MonitorService : LifecycleService() {
         monitorJob?.cancel()
         monitorJob = lifecycleScope.launch {
             engine.states.collect { state -> onState(state) }
+        }
+        // Keep the passive nearby sweep (BLE + rogue-AP) alive in the
+        // background; it publishes its own findings into the engine via the bus.
+        lifecycleScope.launch {
+            nearbyMonitor.state.collect { /* side effects happen upstream */ }
         }
         return START_STICKY
     }

@@ -23,6 +23,27 @@
     <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+
+    <!--
+      Passive BLE scanning to spot nearby hostile gadgets (e.g. Flipper Zero)
+      by the public advertisements they broadcast. neverForLocation: we match
+      on device signatures, never derive location, so BLUETOOTH_SCAN needs no
+      location grant on API 31+. The app only listens — it never connects,
+      pairs, or transmits, so BLUETOOTH_CONNECT is intentionally NOT requested.
+      Pre-12 BLE scanning is gated by the location permission above.
+    -->
+    <uses-permission
+        android:name="android.permission.BLUETOOTH_SCAN"
+        android:usesPermissionFlags="neverForLocation" />
+    <uses-permission
+        android:name="android.permission.BLUETOOTH"
+        android:maxSdkVersion="30" />
+    <uses-permission
+        android:name="android.permission.BLUETOOTH_ADMIN"
+        android:maxSdkVersion="30" />
+    <uses-feature
+        android:name="android.hardware.bluetooth_le"
+        android:required="false" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />

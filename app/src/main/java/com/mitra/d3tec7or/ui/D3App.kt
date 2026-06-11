@@ -19,6 +19,7 @@ import androidx.navigation.compose.rememberNavController
 import com.mitra.d3tec7or.ui.alerts.AlertsScreen
 import com.mitra.d3tec7or.ui.dashboard.DashboardScreen
 import com.mitra.d3tec7or.ui.detail.NetworkDetailScreen
+import com.mitra.d3tec7or.ui.nearby.NearbyScreen
 import com.mitra.d3tec7or.ui.nav.NETWORK_DETAIL_ROUTE
 import com.mitra.d3tec7or.ui.nav.TopDestination
 import com.mitra.d3tec7or.ui.settings.SettingsScreen
@@ -74,6 +75,7 @@ fun D3App() {
                     onOpenNetworkDetail = { navController.navigate(NETWORK_DETAIL_ROUTE) }
                 )
             }
+            composable(TopDestination.Nearby.route) { NearbyScreen() }
             composable(TopDestination.Alerts.route) { AlertsScreen() }
             composable(TopDestination.Trusted.route) { TrustedNetworksScreen() }
             composable(TopDestination.Settings.route) { SettingsScreen() }
