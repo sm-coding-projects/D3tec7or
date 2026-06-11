@@ -20,16 +20,20 @@ import com.mitra.d3tec7or.domain.model.ApObservation
 import com.mitra.d3tec7or.domain.model.ConnectionSnapshot
 import com.mitra.d3tec7or.domain.model.ScanAvailability
 import com.mitra.d3tec7or.domain.model.WifiSecurity
+import com.mitra.d3tec7or.di.ApplicationScope
 import com.mitra.d3tec7or.domain.model.WifiSnapshot
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.net.Inet4Address
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.launch
 
 /**
@@ -40,7 +44,8 @@ import kotlinx.coroutines.launch
  */
 @Singleton
 class WifiStatusRepository @Inject constructor(
-    @param:ApplicationContext private val context: Context
+    @param:ApplicationContext private val context: Context,
+    @param:ApplicationScope private val scope: CoroutineScope
 ) {
     private val wifiManager =
         context.applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager
@@ -164,6 +169,14 @@ class WifiStatusRepository @Inject constructor(
                 runCatching { connectivityManager.unregisterNetworkCallback(callback) }
             }
         }.conflate()
+
+    /**
+     * A single shared snapshot stream. Both the risk engine and the nearby
+     * monitor read this, so only one OS scan poller runs regardless of how many
+     * observers are active.
+     */
+    val sharedSnapshots: Flow<WifiSnapshot> =
+        snapshots().shareIn(scope, SharingStarted.WhileSubscribed(5_000), replay = 1)
 
     // --- internals ---
 

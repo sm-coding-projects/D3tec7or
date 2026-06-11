@@ -48,6 +48,7 @@ class RiskScorer @Inject constructor() {
         FindingType.TLS_UNKNOWN_CA -> 80
         FindingType.ARP_ANOMALY -> 80
         FindingType.ENCRYPTION_DOWNGRADE -> 75
+        FindingType.ROGUE_AP_POOL -> 70
         FindingType.DNS_HIJACK -> 70
         FindingType.GATEWAY_CHANGED -> 60
         FindingType.TLS_CERT_CHANGED -> 50
@@ -59,6 +60,7 @@ class RiskScorer @Inject constructor() {
         FindingType.SUSPICIOUS_OUI -> 20
         FindingType.CAPTIVE_PORTAL -> 20
         FindingType.RSSI_ANOMALY -> 15
+        FindingType.NEARBY_HACK_TOOL -> 25
     }
 
     companion object {

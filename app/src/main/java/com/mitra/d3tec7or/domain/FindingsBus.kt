@@ -34,5 +34,6 @@ class FindingsBus @Inject constructor() {
         const val SOURCE_DNS = "dns"
         const val SOURCE_BASELINE = "baseline"
         const val SOURCE_ARP = "arp"
+        const val SOURCE_NEARBY = "nearby"
     }
 }

@@ -42,6 +42,11 @@ All collected data — scan history, certificate fingerprints, gateway records, 
 | ![Alerts](docs/screenshots/04-alerts.png) | ![Trusted networks](docs/screenshots/05-trusted.png) | ![Settings](docs/screenshots/06-settings.png) |
 | On-device alert log with acknowledge / clear. | Per-SSID baselines (AP set, gateway, cert prints). | Probe hosts, interval, on-device privacy statement, and the opt-in root module. |
 
+| Nearby (passive device sweep) |
+|:---:|
+| ![Nearby](docs/screenshots/07-nearby.png) |
+| Passive sweep for Wi-Fi Pineapple / KARMA rogue APs and BLE gadgets like the Flipper Zero. Listen-only — never connects or transmits. |
+
 > Captured on an Android emulator. On the emulator's simulated network the connection reads as an open `10.0.2.x` link, which is why the dashboard shows a SAFE baseline — on a real evil-twin or MITM situation the same screens surface DANGER findings with recommended actions.
 
 ---
@@ -71,6 +76,11 @@ All collected data — scan history, certificate fingerprints, gateway records, 
 - Fingerprints a network you trust (BSSID set, gateway MAC/IP, probe cert prints)
 - Alerts on **deviation from the trusted baseline**
 
+**Nearby hostile-tool detection** (passive)
+- **Wi-Fi Pineapple / KARMA-style rogue APs** — spotted by their broadcast behavior: a single radio advertising a large pool of distinct SSIDs (often open) to impersonate many networks at once
+- **Flipper Zero and similar gadgets** — identified from the public **Bluetooth LE advertisements** they emit, matched against an extensible signature table
+- Strictly listen-only: D3tec7or never connects, pairs, or transmits, never captures bystander traffic, and never stores device MACs. `BLUETOOTH_SCAN` is declared `neverForLocation`. Signatures are conservative — a renamed or quiet device won't match — so findings are phrased as *possible*, and feed the same risk score, alerts, and notifications
+
 **Optional root module** (OFF by default, gated behind a verified root check)
 - Read-only inspection of *this device's own* ARP/neighbour table to detect ARP spoofing directly — the check Android blocks for regular apps. Never writes, never injects.
 
@@ -81,7 +91,7 @@ Every assessment produces a **risk score (0–100)** and **severity (SAFE / CAUT
 ### App
 
 - Foreground monitoring service with severity-driven notifications
-- Screens: **Dashboard** (live risk dial), **Network Detail**, **Alerts / History**, **Trusted Networks**, **Settings**
+- Screens: **Dashboard** (live risk dial), **Nearby** (passive sweep for rogue APs & gadgets), **Network Detail**, **Alerts / History**, **Trusted Networks**, **Settings**
 - Permissions requested with clear rationale; the app keeps working in a degraded mode when they're denied
 
 ---
@@ -161,6 +171,7 @@ This project builds on **AGP 9 / Gradle 9.4** with the standalone Kotlin Android
 | `INTERNET`, `ACCESS_NETWORK_STATE` | Our own TLS/DNS probes and connection state. No other device's traffic is touched. |
 | `ACCESS_WIFI_STATE`, `CHANGE_WIFI_STATE` | Read scan results / request a scan. The app never connects, disconnects, or configures networks. |
 | `ACCESS_FINE_LOCATION` / `ACCESS_COARSE_LOCATION` | Android requires it to return Wi-Fi scan results. Location is never stored or transmitted. |
+| `BLUETOOTH_SCAN` (`neverForLocation`) | Passively read BLE advertisements to spot nearby gadgets (e.g. Flipper Zero). Listen-only — no connect/pair (`BLUETOOTH_CONNECT` is deliberately not requested) and never used to derive location. |
 | `POST_NOTIFICATIONS`, `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_SPECIAL_USE` | Background monitoring of your own connection with severity alerts. |
 
 ## Testing

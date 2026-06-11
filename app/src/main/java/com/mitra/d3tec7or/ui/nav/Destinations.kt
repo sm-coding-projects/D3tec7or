@@ -4,6 +4,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.ui.graphics.vector.ImageVector
 
@@ -14,6 +15,7 @@ enum class TopDestination(
     val icon: ImageVector
 ) {
     Dashboard("dashboard", "DASH", Icons.Default.Home),
+    Nearby("nearby", "NEARBY", Icons.Default.Search),
     Alerts("alerts", "ALERTS", Icons.Default.Notifications),
     Trusted("trusted", "TRUSTED", Icons.Default.Lock),
     Settings("settings", "CONFIG", Icons.Default.Settings)
