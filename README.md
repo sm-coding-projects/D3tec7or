@@ -1,3 +1,5 @@
+<img src="docs/screenshots/00-icon.png" align="right" width="96" alt="D3tec7or icon" />
+
 # D3tec7or
 
 **A defensive Android app that watches the Wi-Fi network *you* are on and warns you about Evil Twin access points and Man-in-the-Middle (MITM) conditions.**
