@@ -12,6 +12,7 @@ import android.net.ConnectivityManager
 import android.net.LinkProperties
 import android.net.Network
 import android.net.NetworkCapabilities
+import android.net.NetworkRequest
 import android.net.wifi.ScanResult
 import android.net.wifi.WifiInfo
 import android.net.wifi.WifiManager
@@ -56,6 +57,17 @@ class WifiStatusRepository @Inject constructor(
 
     /** Unexpected drops of our own Wi-Fi link (epoch millis), newest last. */
     private val disconnectTimestamps = ArrayDeque<Long>()
+
+    /**
+     * The most recent un-redacted [WifiInfo], delivered by a network callback
+     * that opted into location info. Since Android 12, the WifiInfo pulled from
+     * [ConnectivityManager.getNetworkCapabilities] is location-redacted (SSID =
+     * "<unknown ssid>", BSSID = 02:00:00:00:00:00) — only a callback created
+     * with NetworkRequest.Builder.setIncludeLocationInfo(true) carries the real
+     * SSID/BSSID. We cache it here so the synchronous snapshot() can use it.
+     */
+    @Volatile
+    private var locationAwareWifiInfo: WifiInfo? = null
 
     /** Pokes every open [snapshots] flow to re-emit immediately. */
     private val manualRefresh = kotlinx.coroutines.flow.MutableSharedFlow<Unit>(
@@ -138,8 +150,23 @@ class WifiStatusRepository @Inject constructor(
                 }
 
                 override fun onLost(network: Network) {
+                    locationAwareWifiInfo = null
                     synchronized(disconnectTimestamps) {
                         disconnectTimestamps.addLast(System.currentTimeMillis())
+                    }
+                    trySend(snapshot())
+                }
+
+                override fun onCapabilitiesChanged(
+                    network: Network,
+                    caps: NetworkCapabilities
+                ) {
+                    // WifiInfo as transportInfo exists from API 29; delivered to
+                    // a callback it carries the real (un-redacted) SSID/BSSID
+                    // because we hold ACCESS_FINE_LOCATION. On 26–28 we rely on
+                    // the legacy connectionInfo path in readConnection().
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                        (caps.transportInfo as? WifiInfo)?.let { locationAwareWifiInfo = it }
                     }
                     trySend(snapshot())
                 }
@@ -148,7 +175,15 @@ class WifiStatusRepository @Inject constructor(
                     trySend(snapshot())
                 }
             }
-            connectivityManager.registerDefaultNetworkCallback(callback)
+
+            // Watch the Wi-Fi network specifically. The WifiInfo delivered to
+            // onCapabilitiesChanged carries the real SSID/BSSID because we hold
+            // ACCESS_FINE_LOCATION — unlike the synchronous
+            // getNetworkCapabilities(), which always redacts them (Android 12+).
+            val request = NetworkRequest.Builder()
+                .addTransportType(NetworkCapabilities.TRANSPORT_WIFI)
+                .build()
+            runCatching { connectivityManager.registerNetworkCallback(request, callback) }
 
             val refresher = launch {
                 manualRefresh.collect { trySend(snapshot()) }
@@ -209,12 +244,26 @@ class WifiStatusRepository @Inject constructor(
         val caps = connectivityManager.getNetworkCapabilities(network) ?: return null
         if (!caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)) return null
 
-        val wifiInfo: WifiInfo? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            caps.transportInfo as? WifiInfo
-        } else {
-            @Suppress("DEPRECATION")
-            wifiManager.connectionInfo
-        }
+        // SSID/BSSID are location-sensitive and get redacted unless they're read
+        // with location permission while in the foreground. Three possible
+        // sources, in order of reliability:
+        //  1. the network callback's WifiInfo (real values, but only if the
+        //     callback last fired while we were foreground),
+        //  2. the deprecated connectionInfo, read here synchronously while the
+        //     UI/flow is active (a fresh foreground location check → real SSID),
+        //  3. getNetworkCapabilities().transportInfo, which is ALWAYS redacted.
+        // Prefer whichever source actually carries a usable SSID.
+        @Suppress("DEPRECATION")
+        val legacyInfo: WifiInfo? = runCatching { wifiManager.connectionInfo }.getOrNull()
+        val capsInfo: WifiInfo? =
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                caps.transportInfo as? WifiInfo
+            } else {
+                null
+            }
+        val wifiInfo: WifiInfo? = sequenceOf(locationAwareWifiInfo, legacyInfo, capsInfo)
+            .firstOrNull { hasUsableSsid(it) }
+            ?: locationAwareWifiInfo ?: legacyInfo ?: capsInfo
 
         val lp = connectivityManager.getLinkProperties(network)
         val gateway = lp?.routes
@@ -248,6 +297,11 @@ class WifiStatusRepository @Inject constructor(
             dnsServers = dns,
             ipAddress = ip
         )
+    }
+
+    private fun hasUsableSsid(info: WifiInfo?): Boolean {
+        val ssid = info?.ssid?.removeSurrounding("\"")
+        return ssid != null && ssid.isNotBlank() && ssid != WifiManager.UNKNOWN_SSID
     }
 
     private fun currentSecurity(wifiInfo: WifiInfo?, bssid: String?): WifiSecurity? {
