@@ -1,0 +1,18 @@
+*.iml
+.gradle
+/local.properties
+local.properties
+.DS_Store
+/build
+/captures
+.externalNativeBuild
+.cxx
+
+# IDE — never publish IDE state to a public repo (machine paths, device configs)
+.idea/
+
+# Keystores / signing secrets (defense in depth; none are committed today)
+*.jks
+*.keystore
+keystore.properties
+signing.properties

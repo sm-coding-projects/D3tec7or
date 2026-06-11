@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?><!--
+   D3tec7or privacy guarantee: collected data (alert history, certificate
+   fingerprints, trusted-network profiles, settings) never leaves the device,
+   including via Android Auto Backup. Used on API < 31.
+-->
+<full-backup-content>
+    <exclude domain="database" path="." />
+    <exclude domain="file" path="datastore/" />
+    <exclude domain="sharedpref" path="." />
+</full-backup-content>
